@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>BIO LINK · 人体器官 AR</title>
+<meta name="description" content="用手势唤出菜单，把可拆解的真实人体器官放到桌面上。" />
+<meta name="theme-color" content="#0c1218" /><meta name="apple-mobile-web-app-capable" content="yes" /><meta name="mobile-web-app-capable" content="yes" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f59b1e'/%3E%3Cpath d='M16 25S6 19 6 12.5a5 5 0 0 1 10-2 5 5 0 0 1 10 2C26 19 16 25 16 25z' fill='%23fff'/%3E%3C/svg%3E" />
+  <script type="module" crossorigin src="./assets/index-Cw-NvBLx.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-dOrKSiXR.css">
+</head>
+<body>
+<video id="cam" playsinline muted hidden></video>
+<canvas id="ar"></canvas>
+<canvas id="skeleton"></canvas>
+<div id="tags"></div>
+<div id="menu" class="menu"></div>
+<div id="cursor"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" /><circle class="p" cx="22" cy="22" r="17" pathLength="1" /></svg></div>
+<div id="hint" role="status" aria-live="polite"></div>
+<div id="card"></div>
+<div id="zoom"></div>
+<nav id="dock" hidden></nav>
+<section id="help" hidden></section>
+<section id="gate">
+  <div class="grid"></div>
+  <div class="box">
+    <p class="kick">HUMAN ANATOMY · WEB AR</p>
+    <h1>BIO<span>LINK</span></h1>
+    <p class="lead">一手举手机，另一只手伸到镜头前，<br />手背朝自己，五指张开向下一划。</p>
+    <button id="start"><span>LINK START</span></button>
+    <p id="status">需要摄像头与运动传感器权限，画面只在本机处理。</p>
+    <p class="cred">模型 <a href="https://humanatlas.io/" target="_blank" rel="noopener">Human Reference Atlas</a> (CC BY 4.0) · AR 引擎 © Niantic Spatial, <a href="./xr/LICENSE" target="_blank">XR Engine License</a> · 手势 MediaPipe</p>
+  </div>
+</section>
+</body>
+</html>
