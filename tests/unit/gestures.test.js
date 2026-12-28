@@ -8,7 +8,7 @@ function hand({ x = 200, y = 400, curl = [0, 0, 0, 0], gap = 0.09, thumbTucked =
   [-0.03, -0.01, 0.01, 0.03].forEach((fx, i) => {
     const b = 5 + i * 4;
     w[b] = { x: fx, y: -0.09, z: 0 }; w[b + 1] = { x: fx, y: -0.125, z: 0 };
-    if (curl[i]) { w[b + 2] = { x: fx, y: -0.11, z: 0.025 }; w[b + 3] = { x: fx, y: -0.08, z: 0.02 }; }
+    if (curl[i]) { w[b + 2] = { x: fx, y: -0.1, z: 0.025 }; w[b + 3] = { x: fx, y: -0.055, z: 0.02 }; }
     else { w[b + 2] = { x: fx, y: -0.15, z: 0 }; w[b + 3] = { x: fx, y: -0.17, z: 0 }; }
   });
   w[1] = { x: -0.03, y: -0.02, z: 0 }; w[2] = { x: -0.05, y: -0.045, z: 0 }; w[3] = { x: -0.065, y: -0.07, z: 0 };
@@ -50,9 +50,11 @@ test('L 手势收拢 → 缩小，到底后不立即抓取', () => {
   const e = run(new Gestures(), [...rep(9, () => hand({ ...L, gap: 0.09 })), ...rep(17, (i) => hand({ ...L, gap: Math.max(0.012, 0.09 - i * 0.005) })), ...rep(4, () => hand({ ...L, gap: 0.012 }))]);
   assert.ok(e.filter((x) => x.type === 'zoom').at(-1).ratio < 0.5); assert.ok(types(e).includes('zoomEnd')); assert.ok(!types(e).includes('pinchStart'));
 });
-test('刚进入缩放就快速捏住 → 取消缩放并抓取', () => {
-  const e = types(run(new Gestures(), [...rep(11, () => hand({ ...L, gap: 0.07 })), ...rep(5, () => hand({ ...L, gap: 0.01 }))]));
-  assert.ok(e.includes('zoomCancel')); assert.ok(e.indexOf('pinchStart') > e.indexOf('zoomCancel') || e.includes('pinchStart'));
+test('比着 L 时快速捏住 → 抓取，而不是缩放', () => {
+  const quick = types(run(new Gestures(), [...rep(11, () => hand({ ...L, gap: 0.07 })), ...rep(5, () => hand({ ...L, gap: 0.01 }))]));
+  assert.ok(quick.includes('pinchStart')); assert.ok(!quick.includes('zoomStart'));
+  const e = types(run(new Gestures(), [...rep(11, () => hand({ ...L, gap: 0.08 })), ...rep(4, (i) => hand({ ...L, gap: 0.065 - i * 0.015 })), ...rep(5, () => hand({ ...L, gap: 0.01 }))]));
+  assert.ok(e.includes('zoomCancel')); assert.ok(e.indexOf('pinchStart') > e.indexOf('zoomCancel'));
 });
 test('食指指点（拇指收起）不会进入缩放', () => assert.ok(!types(run(new Gestures(), rep(20, () => hand({ ...L, thumbTucked: true })))).includes('zoomStart')));
 test('握拳→张开 = 拆解；张开→握拳 = 合体', () => {
@@ -82,4 +84,24 @@ test('真人录像回放：每次甩手都唤出菜单，没有误触', () => {
   for (const f of rec) e.push(...g.update(f.hands, f.t)); const t0 = rec[0].t; const downs = e.filter((x) => x.type === 'swipeDown');
   console.log(e.filter((x) => !/Move|^zoom$/.test(x.type)).map((x) => `${((x.t - t0) / 1000).toFixed(2)}s ${x.type}`).join(' | '));
   assert.equal(downs.length, 4, `只触发了 ${downs.length} 次`); assert.ok(!e.some((x) => ['gather', 'burst', 'zoomStart'].includes(x.type)));
+});
+
+// 后置镜头第一人称视角（手背朝镜头、手从下方伸入）的真实 MediaPipe 输出，由 tests/e2e/ego.mjs 生成。
+// 列出的几段是模型在大倾角下本身就跟丢或认错的，单独记录，免得悄悄变多。
+const KNOWN = ['point R38', 'point L55', 'pinch L55', 'gather L38'];
+test('手背视角回放：下划 / 捏合 / 缩放 / 拆合', () => {
+  const bad = [];
+  for (const c of JSON.parse(readFileSync(new URL('../fixtures/ego.json', import.meta.url)))) {
+    const g = new Gestures(), e = []; for (const f of c.frames) e.push(...g.update(f.hands, f.t));
+    const got = types(e).filter((x) => !/Move|^zoom$/.test(x)), z = e.filter((x) => x.type === 'zoom').at(-1)?.ratio;
+    const ok = c.want.every((w) => got.includes(w)) && got.every((x) => c.want.includes(x) || /zoomEnd|lost/.test(x)) && (c.name !== 'zoomIn' || z > 1.3) && (c.name !== 'zoomOut' || z < 0.77);
+    const id = `${c.name} ${c.side}${c.tilt}`; if (!ok && !KNOWN.includes(id)) bad.push(`${id}: ${got}`);
+  }
+  assert.deepEqual(bad, []);
+});
+test('前臂从右边伸入 lean > 0，从左边伸入 lean < 0', () => {
+  for (const c of JSON.parse(readFileSync(new URL('../fixtures/ego.json', import.meta.url))).filter((c) => c.name === 'swipeArm')) {
+    const g = new Gestures(); const e = c.frames.flatMap((f) => g.update(f.hands, f.t)).find((x) => x.type === 'swipeDown');
+    console.log(c.side, c.tilt, 'lean', e.lean.toFixed(2)); assert.ok(c.side === 'R' ? e.lean > 0.2 : e.lean < -0.2);
+  }
 });

@@ -9,13 +9,14 @@ export class Menu {
   constructor(root, build) { this.root = root; this.build = build; this.open_ = false; this.trace = []; root.innerHTML = '<div class="col main"></div><div class="col sub"></div><div class="info"></div>'; [this.main, this.sub, this.info] = root.children; root.addEventListener('click', (e) => { const b = e.target.closest('.row'); if (b) { this.hover(b); this.commit(b); } }); }
   get isOpen() { return this.open_; }
 
-  open(x, y, cx = x) { // cx = 掌心位置，判断手从哪一侧伸进来
+  open(x, y, cx = x, lean = 0) { // lean = 前臂倾向(右手>0 左手<0)，手竖直时退回用手掌位置 cx 判断
     clearTimeout(this.timer); this.tree = this.build(); this.open_ = true; this.cat = null; this.row = null; this.trace = []; this.openedAt = performance.now(); this.sub.innerHTML = this.info.innerHTML = '';
-    const W = innerWidth, H = innerHeight, cw = Math.min(128, W * 0.31), flip = cx < W * 0.4; const total = this.tree.length * 50; this.flip = flip;
+    const W = innerWidth, H = innerHeight, cw = Math.min(128, W * 0.31), flip = Math.abs(lean) > 0.2 ? lean < 0 : cx < W * 0.4; const total = this.tree.length * 50; this.flip = flip;
     this.root.className = `menu show${flip ? ' flip' : ''}`; this.root.style.setProperty('--cw', `${cw}px`); this.main.style.top = this.sub.style.top = this.info.style.top = '';
     // 主列贴着手指内侧；左手使用时整体镜像
     const wide = cw * 3 + 26, left = flip ? Math.min(Math.max(8, x - cw * 0.5), Math.max(8, W - wide - 8)) : Math.max(Math.min(W - 8, x + cw * 0.5), Math.min(W - 8, wide + 8)) - cw;
-    this.ox = left; this.oy = Math.min(Math.max(70, y - total * 0.35), Math.max(70, H - total - 110)); this.root.style.transform = `translate(${this.ox}px,${this.oy}px)`;
+    // 后置镜头里手从画面下方伸入：条目放在指尖上方，去指最下面一条时手也不会出画
+    this.ox = left; this.oy = Math.min(Math.max(70, y - total * 0.85), Math.max(70, H * 0.8 - total)); this.root.style.transform = `translate(${this.ox}px,${this.oy}px)`;
     this.main.innerHTML = this.tree.map((c, i) => this.rowHTML(c, i, 'c')).join(''); sfx('open'); this.tree.forEach((_, i) => setTimeout(() => this.open_ && sfx('row', i), 90 + i * 55));
   }
 

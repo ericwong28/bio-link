@@ -18,7 +18,7 @@ npm run test:e2e # 需先 npm run build；合成手势走完整流程
 
 | 动作 | 效果 |
 |---|---|
-| 张开手掌快速向下一划 | 打开 / 关闭菜单 |
+| 五指张开快速向下一划（手背朝自己，后置镜头看到的是手背） | 打开 / 关闭菜单 |
 | 食指指着条目停留，或捏一下 | 选择 |
 | 捏住部件拖动 | 拆下部件；拖回原位自动吸附 |
 | 在模型旁边捏住拖动 | 旋转 |
@@ -34,6 +34,9 @@ npm run test:e2e # 需先 npm run build；合成手势走完整流程
 - `src/stage.js` 放置、拆解、抓取、标签、特效；`src/materials.js` 组织材质；`src/audio.js` 合成音效；`src/ui/menu.js` 菜单
 - `src/data/organs.js` 器官、部件、讲解、拆解方向。改部件分组后运行 `npm run models`
 - `scripts/build-models.mjs` 读取 `models-src/`（HRA 原始 GLB，未入库）生成 `public/models/`
+
+后置镜头看到的是**手背**（手从画面下方伸入），拇指和指尖常被挡住，MediaPipe 的三维深度不可靠，所以姿势都用屏幕二维比例判断。
+`node tests/e2e/ego.mjs` 生成手背视角测试数据，`ego-report.mjs` 看各倾角识别结果，`ego-app.mjs R 30` 把它当摄像头跑完整应用。
 
 注意：**手势模型必须在 SLAM 启动前加载完**，否则初始化卡顿会让 SLAM 丢帧、地图错位（`tests/e2e/drift.mjs` 可量化）。
 `?ar=simple` 强制简易模式，`?delegate=CPU` 强制手势走 CPU。

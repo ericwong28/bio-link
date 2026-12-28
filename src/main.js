@@ -29,7 +29,7 @@ const menu = new Menu($('#menu'), () => [
     { zh: '手势说明', en: 'Help', icon: 'help', desc: '查看全部手势。', run: () => { help(); } },
   ] },
 ]);
-function openMenu(x, y, cx) { if (S.placing) stopPlacing(); stage.release(); stage.setHover(null); stage.muteTags = true; S.menuSeen = true; hint(''); menu.open(x, y, cx); }
+function openMenu(x, y, cx, lean) { if (S.placing) stopPlacing(); stage.release(); stage.setHover(null); stage.muteTags = true; S.menuSeen = true; hint(''); menu.open(x, y, cx, lean); }
 const oldClose = menu.close.bind(menu); menu.close = (s) => { oldClose(s); stage.muteTags = false; dock(); if (!stage.placed && stage.organ && !S.placing) startPlacing(); };
 
 async function choose(id) {
@@ -50,7 +50,7 @@ function dock() {
 }
 $('#dock').addEventListener('click', (e) => { const k = e.target.closest('button')?.dataset.k; if (!k) return; unlock(); ({ menu: () => (menu.isOpen ? menu.close() : openMenu(innerWidth - 60, innerHeight * 0.4)), place, explode: () => stage.explode(), reset: () => { stage.reset(); showZoom(); }, move: () => { menu.close(true); replace(); }, help })[k]?.(); });
 function help() {
-  const h = $('#help'); h.innerHTML = `<div><h2>手势说明</h2><dl><dt>下划</dt><dd>张开手掌快速向下一划，唤出菜单</dd><dt>指向</dt><dd>食指指着条目停留，或捏一下确认</dd><dt>再划一次</dt><dd>张开手掌再向下（或向上）一划，关闭菜单</dd><dt>捏住拖</dt><dd>捏住部件把它拉出来，拖回原位会自动吸附；在模型旁边捏住拖动则旋转</dd><dt>缩放</dt><dd>拇指食指比"L"、其余三指收拢，停一下后张开＝放大，收拢＝缩小</dd><dt>拆 / 合</dt><dd>握拳再张开＝整体拆解；张开再握拳＝合体</dd><dt>触屏</dt><dd>单指旋转、双指缩放、点按查看部件、双击拆解</dd></dl><button>知道了</button></div>`; h.hidden = false;
+  const h = $('#help'); h.innerHTML = `<div><h2>手势说明</h2><dl><dt>手的方向</dt><dd>像平时伸手拿东西那样，手从手机下方伸到镜头前，<b>手背朝着自己</b>，指尖朝前</dd><dt>下划</dt><dd>五指张开，快速向下一划，唤出菜单</dd><dt>指向</dt><dd>食指指着条目停留，或捏一下确认</dd><dt>再划一次</dt><dd>五指张开再向下（或向上）一划，关闭菜单</dd><dt>捏住拖</dt><dd>捏住部件把它拉出来，拖回原位会自动吸附；在模型旁边捏住拖动则旋转</dd><dt>缩放</dt><dd>拇指食指比"L"、其余三指收拢，停一下后张开＝放大，收拢＝缩小</dd><dt>拆 / 合</dt><dd>握拳再张开＝整体拆解；张开再握拳＝合体</dd><dt>触屏</dt><dd>单指旋转、双指缩放、点按查看部件、双击拆解</dd></dl><button>知道了</button></div>`; h.hidden = false;
 }
 $('#help').addEventListener('click', (e) => { if (e.target.id === 'help' || e.target.closest('button')) $('#help').hidden = true; });
 
@@ -63,7 +63,7 @@ function skeleton(hands) {
 function onGesture(e) {
   S.last = e.type; (S.log ||= []).push(e.type);
   switch (e.type) {
-    case 'swipeDown': if (!menu.isOpen) openMenu(e.x, e.y, e.cx); else if (e.palm) menu.close(); break; // 与参考视频一致：同一动作开/关
+    case 'swipeDown': if (!menu.isOpen) openMenu(e.x, e.y, e.cx, e.lean); else if (e.palm) menu.close(); break; // 与参考视频一致：同一动作开/关
     case 'swipeUp': menu.close(); break;
     case 'pinchStart':
       if (menu.isOpen) menu.pinch(); else if (S.placing) { place(); S.drag = null; } else if (stage.grab(e.x, e.y, 16)) S.drag = 'part'; else if (stage.near(e.x, e.y)) { S.drag = 'rotate'; stage.select(null); sfx('grab'); } break;
@@ -79,7 +79,7 @@ function onGesture(e) {
   }
 }
 tracker.onhands = (hands, t) => {
-  skeleton(hands); if (hands.length && !S.handSeen) { S.handSeen = true; if (!S.menuSeen) hint('看到你的手了！张开手掌，快速<b>向下一划</b>'); }
+  skeleton(hands); if (hands.length && !S.handSeen) { S.handSeen = true; if (!S.menuSeen) hint('看到你的手了！五指张开，快速<b>向下一划</b>'); }
   for (const e of gestures.update(hands, t)) onGesture(e);
   const a = hands.length && gestures.a; cur.style.opacity = a ? 1 : 0; if (!a) return; const p = gestures.pinch ? a.grab : a.tip; let prog = 0;
   if (menu.isOpen) prog = menu.cursor(a.tip.x, a.tip.y, t);
@@ -118,7 +118,7 @@ $('#start').addEventListener('click', async () => {
     say('正在载入手势识别（首次约 20 MB）…'); if (!tracker.ready) await tracker.init().catch((e) => { console.error('[hands]', e); S.noHands = true; });
     say('正在启动空间追踪…'); await engine.start(); $('#dock').hidden = false; dock();
     $('#gate').classList.add('go'); setTimeout(() => $('#gate').remove(), 1500); navigator.wakeLock?.request('screen').catch(() => {});
-    if (S.noHands) hint('这台设备无法运行手势识别，请使用下方按钮', 6000); else hint('把另一只手伸到镜头前，张开手掌<b>向下一划</b>');
+    if (S.noHands) hint('这台设备无法运行手势识别，请使用下方按钮', 6000); else hint('另一只手伸到手机前方，<b>手背朝自己</b>，五指张开<b>向下一划</b>');
     if (engine.mode === 'simple' && engine.slamError) setTimeout(() => hint('空间锁定启动失败，已切换为简易模式（走动时模型会跟着动）', 7000), 2500);
     stage.loader.loadAsync(`${import.meta.env.BASE_URL}models/heart.glb`).catch(() => {});
   } catch (e) { console.error(e); st.className = 'err'; say(ERR[e.code] || `启动失败：${e.message || e}`); b.disabled = false; }

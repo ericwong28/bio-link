@@ -6,7 +6,7 @@ await page.evaluate(() => {
   // tip = 食指尖目标位置(像素)；世界坐标为右手、指尖朝上
   window.hand = ({ x, y, curl = [0, 0, 0, 0], gap = 0.09, tuck = false, k = 900 }) => {
     const w = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
-    [-0.03, -0.01, 0.01, 0.03].forEach((fx, i) => { const b = 5 + i * 4; w[b] = { x: fx, y: -0.09, z: 0 }; w[b + 1] = { x: fx, y: -0.125, z: 0 }; w[b + 2] = curl[i] ? { x: fx, y: -0.11, z: 0.025 } : { x: fx, y: -0.15, z: 0 }; w[b + 3] = curl[i] ? { x: fx, y: -0.08, z: 0.02 } : { x: fx, y: -0.17, z: 0 }; });
+    [-0.03, -0.01, 0.01, 0.03].forEach((fx, i) => { const b = 5 + i * 4; w[b] = { x: fx, y: -0.09, z: 0 }; w[b + 1] = { x: fx, y: -0.125, z: 0 }; w[b + 2] = curl[i] ? { x: fx, y: -0.1, z: 0.025 } : { x: fx, y: -0.15, z: 0 }; w[b + 3] = curl[i] ? { x: fx, y: -0.055, z: 0.02 } : { x: fx, y: -0.17, z: 0 }; });
     w[1] = { x: -0.03, y: -0.02, z: 0 }; w[2] = { x: -0.05, y: -0.045, z: 0 }; w[3] = { x: -0.065, y: -0.07, z: 0 }; w[4] = tuck ? { x: -0.005, y: -0.1, z: 0.03 } : { x: w[8].x - gap * 0.8, y: w[8].y + gap * 0.6, z: 0 };
     const rx = gap < 0.02 ? (w[4].x + w[8].x) / 2 : w[8].x, ry = gap < 0.02 ? (w[4].y + w[8].y) / 2 : w[8].y; return { world: w, px: w.map((p) => ({ x: x + (p.x - rx) * k, y: y + (p.y - ry) * k })) };
   };
