@@ -1,0 +1,14 @@
+// 量化空间锁定：把模型锚在桌面红点上，随镜头移动比较"锚点投影"与"画面里红点的真实位置"
+import { boot } from './lib.mjs'; const t = await boot({ video: 'tests/e2e/out/desk.mjpeg', mobile: true, query: `?ar=xr8&${process.argv[2] || ''}` }); const { page, wait } = t;
+await page.evaluate(() => {
+  const md = navigator.mediaDevices, g = md.getUserMedia.bind(md); md.getUserMedia = (c) => g(c).catch(() => g({ video: { width: 720, height: 960 }, audio: false }));
+  setInterval(() => { dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma: 0 })); dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x: 0, y: 0, z: 0 }, accelerationIncludingGravity: { x: 0, y: 6.93, z: 6.93 }, rotationRate: { alpha: 0, beta: 0, gamma: 0 }, interval: 16 })); }, 16);
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  window.red = () => { const v = window.__app.engine.video, w = (c.width = v.videoWidth), h = (c.height = v.videoHeight); x.drawImage(v, 0, 0); const d = x.getImageData(0, 0, w, h).data; let sx = 0, sy = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 150 && d[i + 1] < 95 && d[i + 2] < 95) { sx += (i / 4) % w; sy += Math.floor(i / 4 / w); n++; } if (n < 8) return null; const s = Math.max(innerWidth / w, innerHeight / h); return { x: (sx / n) * s + (innerWidth - w * s) / 2, y: (sy / n) * s + (innerHeight - h * s) / 2, n }; };
+});
+await page.click('#start'); await page.waitForFunction(() => window.__app.engine.mode === 'xr8', { timeout: 30000 }); await wait(+process.argv[3] || 9000);
+const placed = await page.evaluate(async () => { const a = window.__app; a.S.placing = false; await a.stage.load('heart'); const r = red(); a.stage.aimed = false; a.stage.aim(r.x, r.y); const ok = a.stage.place(); return [r, ok, a.stage.anchor.position.toArray(), a.engine.camera.projectionMatrix.elements[5]]; }); console.log('placed', JSON.stringify(placed));
+const out = []; for (let i = 0; i < 30; i++) { await wait(500); if (i === 6) await t.shot('d1'); if (i === 14) await t.shot('d2'); if (i === 22) await t.shot('d3'); out.push(await page.evaluate(() => { const a = window.__app, r = red(), p = a.stage.toScreen(a.stage.anchor.position); return r && { red: [r.x | 0, r.y | 0], anchor: [p.x | 0, p.y | 0], err: Math.hypot(p.x - r.x, p.y - r.y), cam: a.engine.camera.position.toArray().map((v) => +v.toFixed(3)), tr: a.engine.tracking }; })); }
+if (process.argv[4]) out.length = Math.min(out.length, 30);
+const e = out.filter(Boolean); for (const o of e.filter((_, i) => i % 3 === 0)) process.argv[4] || console.log(JSON.stringify(o)); const s = e.map((o) => o.err).sort((a, b) => a - b); const xs = e.map((o) => o.red[0]);
+console.log(`${process.argv.slice(2,4)} 样本 ${e.length}，红点横向移动 ${Math.max(...xs) - Math.min(...xs)}px，锚点误差 中位 ${s[s.length >> 1].toFixed(1)}px / 最大 ${s.at(-1).toFixed(1)}px（屏宽 390）`); await t.done(); process.exit(0);

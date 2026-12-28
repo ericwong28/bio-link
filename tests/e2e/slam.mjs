@@ -1,0 +1,11 @@
+// 模拟安卓 Chrome，验证 8th Wall SLAM 能启动并驱动相机
+import { boot } from './lib.mjs'; const t = await boot({ video: process.argv[2] || 'tests/e2e/out/hand.mjpeg', mobile: true, query: '?ar=xr8' });
+// 桌面假摄像头没有 facingMode，放宽约束并记录引擎的请求
+await t.page.evaluate(() => { const md = navigator.mediaDevices, g = md.getUserMedia.bind(md); window.__gum = []; md.getUserMedia = async (c) => { window.__gum.push(JSON.stringify(c)); try { return await g(c); } catch (e) { window.__gum.push(`${e.name} ${e.constraint || ''}`); return g({ video: { width: 720, height: 1280 }, audio: false }); } }; });
+await t.page.evaluate(() => { setInterval(() => { const n = performance.now() / 1000; dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma: 0, absolute: false })); dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x: 0, y: 0, z: 0 }, accelerationIncludingGravity: { x: 0, y: 6.93, z: 6.93 }, rotationRate: { alpha: 0, beta: 0, gamma: 0 }, interval: 16 })); }, 16); });
+await t.page.click('#start'); for (let i = 0; i < 20; i++) { await t.wait(1000); const s = await t.page.evaluate(() => [window.__app.engine.mode, document.querySelector('#status')?.textContent]); if (s[0]) break; if (i % 5 === 4) console.log(i, s); }
+await t.page.waitForFunction(() => window.__app.tracker.ready, { timeout: 15000 }).catch(() => {}); await t.wait(1500);
+await t.page.evaluate(async () => { const a = window.__app; await a.choose('heart'); await new Promise((r) => setTimeout(r, 900)); a.place(); }); await t.wait(2200); await t.shot('x-slam');
+console.log(await t.page.evaluate(() => { const e = window.__app.engine; return { mode: e.mode, err: e.slamError, tracking: e.tracking, cam: e.camera.position.toArray().map((v) => +v.toFixed(3)), rot: e.camera.rotation.toArray().slice(0, 3).map((v) => +v.toFixed(2)), proj: [e.camera.projectionMatrix.elements[0], e.camera.projectionMatrix.elements[5]].map((v) => +v.toFixed(2)), placed: window.__app.stage.placed, video: e.video && [e.video.videoWidth, e.video.videoHeight], hands: window.__app.tracker.fps.toFixed(0), log: (window.__app.S.log || []).filter((x) => !/Move/.test(x)).slice(0, 8) }; }));
+console.log(await t.page.evaluate(() => window.__gum));
+console.log(t.logs.filter((l) => !/Graph successfully|TensorFlow/.test(l)).slice(0, 20).join('\n')); await t.done(); process.exit(0);

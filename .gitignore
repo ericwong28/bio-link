@@ -1,0 +1,9 @@
+node_modules
+dist
+models-src
+public/mp/wasm
+public/mp/vision_bundle.js
+public/xr
+tests/e2e/out
+allow-phone.*
+.deploy
